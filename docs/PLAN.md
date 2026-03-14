@@ -90,12 +90,12 @@
 - Basic data operations work
 
 ## Part 6: Backend
-- [ ] Implement API routes for Kanban CRUD operations
-- [ ] Add user-specific board management
-- [ ] Integrate database with FastAPI routes
-- [ ] Add comprehensive backend unit tests
-- [ ] Implement error handling and validation
-- [ ] Test all API endpoints thoroughly
+- [x] Implement API routes for Kanban CRUD operations
+- [x] Add user-specific board management
+- [x] Integrate database with FastAPI routes
+- [x] Add comprehensive backend unit tests
+- [x] Implement error handling and validation
+- [x] Test all API endpoints thoroughly
 
 **Tests:** 
 - Unit tests for all API routes (>95% coverage)

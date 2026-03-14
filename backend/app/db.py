@@ -4,6 +4,10 @@ from typing import Optional
 
 DB_PATH = os.getenv("DB_PATH", "pm.db")
 
+
+def get_db_path() -> str:
+    return os.getenv("DB_PATH", "pm.db")
+
 SEED_COLUMNS = [
     ("col-backlog", "Backlog", 0),
     ("col-discovery", "Discovery", 1),
