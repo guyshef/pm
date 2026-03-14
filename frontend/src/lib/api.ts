@@ -1,4 +1,5 @@
 import type { BoardData } from "@/lib/kanban";
+import type { ChatMessage } from "@/components/ChatSidebar";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
 
@@ -30,3 +31,9 @@ export const deleteCard = (cardId: string) =>
 
 export const moveCard = (cardId: string, body: { column_id: string; position: number }) =>
   req(`/api/cards/${cardId}/move`, { method: "PATCH", body: JSON.stringify(body) });
+
+export const sendChat = (message: string, history: ChatMessage[]) =>
+  req<{ reply: string; board: BoardData }>("/api/chat", {
+    method: "POST",
+    body: JSON.stringify({ message, history }),
+  });

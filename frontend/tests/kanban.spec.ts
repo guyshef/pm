@@ -20,6 +20,11 @@ async function mockApi(page: Page) {
   await page.route("/api/columns/**", (route) =>
     route.fulfill({ json: {} })
   );
+  await page.route("/api/chat", (route) =>
+    route.fulfill({
+      json: { reply: "Mock AI reply", board: initialData },
+    })
+  );
 }
 
 // Set auth in localStorage before page load
@@ -89,6 +94,17 @@ test("adds a card to a column", async ({ page }) => {
   await firstColumn.getByPlaceholder("Details").fill("Added via e2e.");
   await firstColumn.getByRole("button", { name: /add card/i }).click();
   await expect(firstColumn.getByText("Playwright card")).toBeVisible();
+});
+
+test("opens chat sidebar and gets a reply", async ({ page }) => {
+  await signIn(page);
+  await mockApi(page);
+  await page.goto("/board");
+  await page.getByTestId("chat-toggle").click();
+  await expect(page.getByTestId("chat-sidebar")).toBeVisible();
+  await page.getByTestId("chat-input").fill("Move card-1 to Done");
+  await page.getByRole("button", { name: /send/i }).click();
+  await expect(page.getByText("Mock AI reply")).toBeVisible();
 });
 
 test("moves a card between columns", async ({ page }) => {

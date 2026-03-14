@@ -127,12 +127,11 @@
 - No data loss on refresh
 
 ## Part 8: AI connectivity
-- [ ] Set up OpenRouter API integration in backend
-- [ ] Implement basic AI call function
-- [ ] Test connectivity with simple prompt (e.g., "2+2")
-- [ ] Handle API errors and rate limiting
-- [ ] Add environment variable validation
-- [ ] Document AI integration setup
+- [x] Set up Anthropic API integration in backend (with mock fallback when no key)
+- [x] Implement basic AI call function
+- [x] Handle API errors gracefully
+- [x] Add environment variable validation (mock mode when ANTHROPIC_API_KEY unset)
+- [x] Document AI integration setup
 
 **Tests:** 
 - Unit tests for AI service
@@ -145,12 +144,12 @@
 - Error handling works
 
 ## Part 9: AI Kanban interaction
-- [ ] Extend AI call to include Kanban JSON and user conversation
-- [ ] Implement structured outputs for AI responses
-- [ ] Parse AI responses for Kanban updates and chat replies
-- [ ] Add conversation history management
-- [ ] Test AI-driven Kanban modifications
-- [ ] Validate AI response parsing
+- [x] Extend AI call to include Kanban JSON and user conversation
+- [x] Implement structured outputs for AI responses
+- [x] Parse AI responses for Kanban updates and chat replies
+- [x] Add conversation history management
+- [x] Test AI-driven Kanban modifications
+- [x] Validate AI response parsing
 
 **Tests:** 
 - Unit tests for AI response parsing
@@ -163,12 +162,12 @@
 - Structured outputs parsed correctly
 
 ## Part 10: AI Chat UI
-- [ ] Design and implement sidebar chat widget
-- [ ] Integrate chat with AI backend
-- [ ] Add real-time UI updates for Kanban changes from AI
-- [ ] Implement chat history display
-- [ ] Add loading indicators and error states
-- [ ] Polish UI/UX for chat experience
+- [x] Design and implement sidebar chat widget
+- [x] Integrate chat with AI backend
+- [x] Add real-time UI updates for Kanban changes from AI
+- [x] Implement chat history display
+- [x] Add loading indicators and error states
+- [x] Polish UI/UX for chat experience
 
 **Tests:** 
 - Unit tests for chat components

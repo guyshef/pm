@@ -5,7 +5,7 @@ from fastapi import Depends, FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from app import db
+from app import ai, db
 from app.db import get_db_path, init_db
 
 USER_ID = 1
@@ -41,6 +41,11 @@ class UpdateCardRequest(BaseModel):
 class MoveCardRequest(BaseModel):
     column_id: str
     position: int
+
+
+class ChatRequest(BaseModel):
+    message: str
+    history: list = []
 
 
 # --- Board ---
@@ -83,6 +88,11 @@ async def update_card(
 async def delete_card(card_id: str, path: str = Depends(get_db_path)):
     if not db.delete_card(card_id, path):
         raise HTTPException(status_code=404, detail="Card not found")
+
+
+@app.post("/api/chat")
+async def chat_endpoint(body: ChatRequest, path: str = Depends(get_db_path)):
+    return ai.chat(body.message, body.history, path)
 
 
 @app.patch("/api/cards/{card_id}/move")

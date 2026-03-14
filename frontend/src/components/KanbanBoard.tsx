@@ -13,12 +13,16 @@ import {
 } from "@dnd-kit/core";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
+import { ChatSidebar, type ChatMessage } from "@/components/ChatSidebar";
 import * as api from "@/lib/api";
 import { createId, moveCard, type BoardData } from "@/lib/kanban";
 
 export const KanbanBoard = ({ onLogout }: { onLogout?: () => void }) => {
   const [board, setBoard] = useState<BoardData | null>(null);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatLoading, setChatLoading] = useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
@@ -90,6 +94,24 @@ export const KanbanBoard = ({ onLogout }: { onLogout?: () => void }) => {
     }
   };
 
+  const handleSendChat = async (message: string) => {
+    const userMsg: ChatMessage = { role: "user", content: message };
+    setChatMessages((prev) => [...prev, userMsg]);
+    setChatLoading(true);
+    try {
+      const result = await api.sendChat(message, [...chatMessages, userMsg]);
+      setChatMessages((prev) => [...prev, { role: "assistant", content: result.reply }]);
+      if (result.board) setBoard(result.board);
+    } catch {
+      setChatMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: "Something went wrong. Please try again." },
+      ]);
+    } finally {
+      setChatLoading(false);
+    }
+  };
+
   const activeCard = activeCardId ? cardsById[activeCardId] : null;
 
   if (!board) {
@@ -102,6 +124,23 @@ export const KanbanBoard = ({ onLogout }: { onLogout?: () => void }) => {
 
   return (
     <div className="relative overflow-hidden">
+      <ChatSidebar
+        isOpen={chatOpen}
+        onClose={() => setChatOpen(false)}
+        messages={chatMessages}
+        loading={chatLoading}
+        onSend={handleSendChat}
+      />
+      {!chatOpen && (
+        <button
+          type="button"
+          onClick={() => setChatOpen(true)}
+          data-testid="chat-toggle"
+          className="fixed bottom-6 right-6 z-40 rounded-2xl bg-[var(--secondary-purple)] px-5 py-3 text-sm font-semibold text-white shadow-lg transition hover:opacity-90"
+        >
+          Ask AI
+        </button>
+      )}
       <div className="pointer-events-none absolute left-0 top-0 h-[420px] w-[420px] -translate-x-1/3 -translate-y-1/3 rounded-full bg-[radial-gradient(circle,_rgba(32,157,215,0.25)_0%,_rgba(32,157,215,0.05)_55%,_transparent_70%)]" />
       <div className="pointer-events-none absolute bottom-0 right-0 h-[520px] w-[520px] translate-x-1/4 translate-y-1/4 rounded-full bg-[radial-gradient(circle,_rgba(117,57,145,0.18)_0%,_rgba(117,57,145,0.05)_55%,_transparent_75%)]" />
 

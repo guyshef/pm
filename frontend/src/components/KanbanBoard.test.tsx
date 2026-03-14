@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, vi } from "vitest";
 import { KanbanBoard } from "@/components/KanbanBoard";
@@ -7,13 +7,20 @@ import { initialData } from "@/lib/kanban";
 function mockFetch() {
   vi.stubGlobal(
     "fetch",
-    vi.fn().mockImplementation(async (_url: string, options?: RequestInit) => {
+    vi.fn().mockImplementation(async (url: string, options?: RequestInit) => {
       const method = options?.method ?? "GET";
       if (method === "GET") {
         return { ok: true, status: 200, json: () => Promise.resolve(initialData) };
       }
       if (method === "DELETE") {
         return { ok: true, status: 204 };
+      }
+      if (typeof url === "string" && url.includes("/api/chat")) {
+        return {
+          ok: true,
+          status: 200,
+          json: () => Promise.resolve({ reply: "Mock AI reply", board: initialData }),
+        };
       }
       return { ok: true, status: 201, json: () => Promise.resolve({}) };
     })
@@ -39,6 +46,20 @@ describe("KanbanBoard", () => {
     await userEvent.clear(input);
     await userEvent.type(input, "New Name");
     expect(input).toHaveValue("New Name");
+  });
+
+  it("opens chat sidebar and sends a message", async () => {
+    render(<KanbanBoard />);
+    await waitFor(() => screen.getAllByTestId(/column-/i));
+
+    await userEvent.click(screen.getByTestId("chat-toggle"));
+    expect(screen.getByTestId("chat-sidebar")).toBeInTheDocument();
+
+    const input = screen.getByTestId("chat-input");
+    await userEvent.type(input, "Hello AI");
+    await userEvent.click(screen.getByRole("button", { name: /send/i }));
+
+    await waitFor(() => screen.getByText("Mock AI reply"));
   });
 
   it("adds and removes a card", async () => {
