@@ -1,6 +1,4 @@
 #!/bin/bash
-# Stop script for Project Management MVP
-cd "$(dirname "$0")/.."
-cd backend
-docker compose down
+docker stop pm-app 2>/dev/null || true
+docker rm pm-app 2>/dev/null || true
 echo "App stopped"
