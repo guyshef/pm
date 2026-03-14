@@ -108,12 +108,12 @@
 - Tests pass with high coverage
 
 ## Part 7: Frontend + Backend
-- [ ] Update frontend to use backend APIs instead of local state
-- [ ] Implement data fetching and mutations for Kanban
-- [ ] Add loading states and error handling in UI
-- [ ] Sync authentication between frontend and backend
-- [ ] Comprehensive testing of full stack integration
-- [ ] Performance optimization for data loading
+- [x] Update frontend to use backend APIs instead of local state
+- [x] Implement data fetching and mutations for Kanban
+- [x] Add loading states and error handling in UI
+- [x] Sync authentication between frontend and backend
+- [x] Comprehensive testing of full stack integration
+- [x] Performance optimization for data loading
 
 **Tests:** 
 - Unit tests for API integration

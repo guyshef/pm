@@ -1,31 +1,75 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   DndContext,
   DragOverlay,
   PointerSensor,
+  closestCorners,
   useSensor,
   useSensors,
-  closestCorners,
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
-import { createId, initialData, moveCard, type BoardData } from "@/lib/kanban";
+import * as api from "@/lib/api";
+import { createId, moveCard, type BoardData } from "@/lib/kanban";
 
 export const KanbanBoard = ({ onLogout }: { onLogout?: () => void }) => {
-  const [board, setBoard] = useState<BoardData>(() => initialData);
+  const [board, setBoard] = useState<BoardData | null>(null);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
 
   const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: { distance: 6 },
-    })
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
   );
 
-  const cardsById = useMemo(() => board.cards, [board.cards]);
+  const cardsById = useMemo(() => board?.cards ?? {}, [board?.cards]);
+
+  useEffect(() => {
+    api.fetchBoard().then(setBoard).catch(console.error);
+  }, []);
+
+  const handleRenameColumn = (columnId: string, title: string) => {
+    setBoard((prev) =>
+      prev
+        ? { ...prev, columns: prev.columns.map((c) => (c.id === columnId ? { ...c, title } : c)) }
+        : prev
+    );
+  };
+
+  const handleRenameColumnCommit = (columnId: string, title: string) => {
+    api.updateColumn(columnId, { title }).catch(console.error);
+  };
+
+  const handleAddCard = (columnId: string, title: string, details: string) => {
+    const id = createId("card");
+    setBoard((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        cards: { ...prev.cards, [id]: { id, title, details } },
+        columns: prev.columns.map((c) =>
+          c.id === columnId ? { ...c, cardIds: [...c.cardIds, id] } : c
+        ),
+      };
+    });
+    api.createCard({ id, column_id: columnId, title, details }).catch(console.error);
+  };
+
+  const handleDeleteCard = (columnId: string, cardId: string) => {
+    setBoard((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        cards: Object.fromEntries(Object.entries(prev.cards).filter(([k]) => k !== cardId)),
+        columns: prev.columns.map((c) =>
+          c.id === columnId ? { ...c, cardIds: c.cardIds.filter((id) => id !== cardId) } : c
+        ),
+      };
+    });
+    api.deleteCard(cardId).catch(console.error);
+  };
 
   const handleDragStart = (event: DragStartEvent) => {
     setActiveCardId(event.active.id as string);
@@ -34,62 +78,27 @@ export const KanbanBoard = ({ onLogout }: { onLogout?: () => void }) => {
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     setActiveCardId(null);
+    if (!over || active.id === over.id || !board) return;
 
-    if (!over || active.id === over.id) {
-      return;
+    const newColumns = moveCard(board.columns, active.id as string, over.id as string);
+    setBoard((prev) => (prev ? { ...prev, columns: newColumns } : prev));
+
+    const targetCol = newColumns.find((c) => c.cardIds.includes(active.id as string));
+    if (targetCol) {
+      const position = targetCol.cardIds.indexOf(active.id as string);
+      api.moveCard(active.id as string, { column_id: targetCol.id, position }).catch(console.error);
     }
-
-    setBoard((prev) => ({
-      ...prev,
-      columns: moveCard(prev.columns, active.id as string, over.id as string),
-    }));
-  };
-
-  const handleRenameColumn = (columnId: string, title: string) => {
-    setBoard((prev) => ({
-      ...prev,
-      columns: prev.columns.map((column) =>
-        column.id === columnId ? { ...column, title } : column
-      ),
-    }));
-  };
-
-  const handleAddCard = (columnId: string, title: string, details: string) => {
-    const id = createId("card");
-    setBoard((prev) => ({
-      ...prev,
-      cards: {
-        ...prev.cards,
-        [id]: { id, title, details: details || "No details yet." },
-      },
-      columns: prev.columns.map((column) =>
-        column.id === columnId
-          ? { ...column, cardIds: [...column.cardIds, id] }
-          : column
-      ),
-    }));
-  };
-
-  const handleDeleteCard = (columnId: string, cardId: string) => {
-    setBoard((prev) => {
-      return {
-        ...prev,
-        cards: Object.fromEntries(
-          Object.entries(prev.cards).filter(([id]) => id !== cardId)
-        ),
-        columns: prev.columns.map((column) =>
-          column.id === columnId
-            ? {
-                ...column,
-                cardIds: column.cardIds.filter((id) => id !== cardId),
-              }
-            : column
-        ),
-      };
-    });
   };
 
   const activeCard = activeCardId ? cardsById[activeCardId] : null;
+
+  if (!board) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-sm text-[var(--gray-text)]">
+        Loading...
+      </div>
+    );
+  }
 
   return (
     <div className="relative overflow-hidden">
@@ -120,14 +129,6 @@ export const KanbanBoard = ({ onLogout }: { onLogout?: () => void }) => {
                 Sign out
               </button>
             )}
-            <div className="rounded-2xl border border-[var(--stroke)] bg-[var(--surface)] px-5 py-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--gray-text)]">
-                Focus
-              </p>
-              <p className="mt-2 text-lg font-semibold text-[var(--primary-blue)]">
-                One board. Five columns. Zero clutter.
-              </p>
-            </div>
           </div>
           <div className="flex flex-wrap items-center gap-4">
             {board.columns.map((column) => (
@@ -153,8 +154,9 @@ export const KanbanBoard = ({ onLogout }: { onLogout?: () => void }) => {
               <KanbanColumn
                 key={column.id}
                 column={column}
-                cards={column.cardIds.map((cardId) => board.cards[cardId])}
+                cards={column.cardIds.map((id) => board.cards[id])}
                 onRename={handleRenameColumn}
+                onRenameCommit={handleRenameColumnCommit}
                 onAddCard={handleAddCard}
                 onDeleteCard={handleDeleteCard}
               />

@@ -1,7 +1,29 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { initialData } from "../src/lib/kanban";
 
-// Helper: set auth in localStorage before page load
-async function signIn(page: import("@playwright/test").Page) {
+// Mock all API calls so e2e tests run against the dev server without a backend
+async function mockApi(page: Page) {
+  await page.route("/api/board", (route) =>
+    route.fulfill({ json: initialData })
+  );
+  await page.route("/api/cards", (route) =>
+    route.fulfill({ status: 201, json: {} })
+  );
+  await page.route("/api/cards/**", async (route) => {
+    const method = route.request().method();
+    if (method === "DELETE") {
+      await route.fulfill({ status: 204, body: "" });
+    } else {
+      await route.fulfill({ json: initialData });
+    }
+  });
+  await page.route("/api/columns/**", (route) =>
+    route.fulfill({ json: {} })
+  );
+}
+
+// Set auth in localStorage before page load
+async function signIn(page: Page) {
   await page.addInitScript(() => localStorage.setItem("authenticated", "1"));
 }
 
@@ -14,6 +36,7 @@ test("login page loads at /", async ({ page }) => {
 });
 
 test("redirects to /board after successful login", async ({ page }) => {
+  await mockApi(page);
   await page.goto("/");
   await page.getByLabel("Username").fill("user");
   await page.getByLabel("Password").fill("password");
@@ -38,16 +61,19 @@ test("redirects unauthenticated user from /board to /", async ({ page }) => {
 
 test("sign out returns to login", async ({ page }) => {
   await signIn(page);
+  await mockApi(page);
   await page.goto("/board");
+  await expect(page.locator('[data-testid^="column-"]')).toHaveCount(5);
   await page.getByRole("button", { name: /sign out/i }).click();
   await page.waitForURL("/");
   await expect(page.getByRole("button", { name: /sign in/i })).toBeVisible();
 });
 
-// --- Kanban tests (require auth) ---
+// --- Kanban tests (require auth + API mock) ---
 
 test("loads the kanban board", async ({ page }) => {
   await signIn(page);
+  await mockApi(page);
   await page.goto("/board");
   await expect(page.getByRole("heading", { name: "Kanban Studio" })).toBeVisible();
   await expect(page.locator('[data-testid^="column-"]')).toHaveCount(5);
@@ -55,6 +81,7 @@ test("loads the kanban board", async ({ page }) => {
 
 test("adds a card to a column", async ({ page }) => {
   await signIn(page);
+  await mockApi(page);
   await page.goto("/board");
   const firstColumn = page.locator('[data-testid^="column-"]').first();
   await firstColumn.getByRole("button", { name: /add a card/i }).click();
@@ -66,25 +93,17 @@ test("adds a card to a column", async ({ page }) => {
 
 test("moves a card between columns", async ({ page }) => {
   await signIn(page);
+  await mockApi(page);
   await page.goto("/board");
   const card = page.getByTestId("card-card-1");
   const targetColumn = page.getByTestId("column-col-review");
   const cardBox = await card.boundingBox();
   const columnBox = await targetColumn.boundingBox();
-  if (!cardBox || !columnBox) {
-    throw new Error("Unable to resolve drag coordinates.");
-  }
+  if (!cardBox || !columnBox) throw new Error("Unable to resolve drag coordinates.");
 
-  await page.mouse.move(
-    cardBox.x + cardBox.width / 2,
-    cardBox.y + cardBox.height / 2
-  );
+  await page.mouse.move(cardBox.x + cardBox.width / 2, cardBox.y + cardBox.height / 2);
   await page.mouse.down();
-  await page.mouse.move(
-    columnBox.x + columnBox.width / 2,
-    columnBox.y + 120,
-    { steps: 12 }
-  );
+  await page.mouse.move(columnBox.x + columnBox.width / 2, columnBox.y + 120, { steps: 12 });
   await page.mouse.up();
   await expect(targetColumn.getByTestId("card-card-1")).toBeVisible();
 });
