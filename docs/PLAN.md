@@ -73,12 +73,12 @@
 - UI updates appropriately
 
 ## Part 5: Database modeling
-- [ ] Design SQLite schema for users and Kanban boards/cards
-- [ ] Document schema in docs/DATABASE.md
-- [ ] Create initial migration/setup script
-- [ ] Implement data models in backend
-- [ ] Test database creation and basic CRUD operations
-- [ ] Get user sign-off on schema design
+- [x] Design SQLite schema for users and Kanban boards/cards
+- [x] Document schema in docs/DATABASE.md
+- [x] Create initial migration/setup script
+- [x] Implement data models in backend
+- [x] Test database creation and basic CRUD operations
+- [x] Get user sign-off on schema design
 
 **Tests:** 
 - Unit tests for database models
